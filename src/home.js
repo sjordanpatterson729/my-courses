@@ -47,7 +47,7 @@
   }
   function home() {
     view = { name: 'home', id: '' };
-    var c = ready(course(S.last)) ? course(S.last) : course(START), L = lessons(c), i = next(c), h = '<section class="hero"><div class="ver">' + (typeof MC_VERSION === 'string' ? MC_VERSION : '') + '</div><div class="txt"><p>';
+    var c = ready(course(S.last)) ? course(S.last) : course(START), L = lessons(c), i = next(c), h = '<section class="hero"><div class="ver">' + (typeof MC_VERSION === 'string' ? MC_VERSION + (/^(update:|kept)/.test(window.__mcLoad || '') ? ' (' + esc(window.__mcLoad) + ')' : '') : '') + '</div><div class="txt"><p>';
     if (i > -1) {
       h += (S.last ? 'Up next' : 'A place to start') + '</p><h1>' + esc(L[i][1]) + '</h1><p class="sub">' + esc(c.title) + ', lesson ' + (i + 1) + ' of ' + L.length + '</p>' +
         '<div class="bar"><i style="width:' + Math.round(100 * (S.watched[c.id] || []).length / L.length) + '%"></i></div><div>' +

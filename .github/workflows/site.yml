@@ -25,3 +25,11 @@ jobs:
           git config user.email github-actions@users.noreply.github.com
           git add courses.js tv.js app.js
           git diff --cached --quiet || (git commit -m "Refresh course list" && git push)
+      - name: Pass it on to the TV
+        run: |
+          git push origin HEAD:refs/heads/tv || echo "tv branch not moved"
+          sleep 10
+          want=$(node -p "require('./package.json').version")
+          for f in tv.js package.json; do curl -s "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@tv/$f" | grep -E '"(status|throttled)"' || true; done
+          sleep 20
+          echo "want $want, TV gets $(curl -s "https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@tv/tv.js" | grep -o "MC_VERSION = '[^']*'" | head -1)"
