@@ -18,10 +18,12 @@ const courses = ['START', 'COURSES', 'LESSONS', 'COVERS'].map(k => `var ${k} = $
 const home = `document.documentElement.innerHTML = '<head><title>My courses</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@300;400;500&display=swap"></head><body><main id="app"></main><div id="ask" role="dialog"><div></div></div><div id="toast"></div></body>';
 var st = document.createElement('style'); st.textContent = ${JSON.stringify(r('src/home.css'))}; document.head.appendChild(st);
 ${r('src/home.js')}`;
-fs.writeFileSync('tv.js', `/* Built by build.mjs from src/ and courses.js. */
+const version = JSON.parse(r('package.json')).version;
+const app = `/* My courses. Built by build.mjs from src/ and courses.js. */
 (function () {
 if (!/^https?:$/.test(location.protocol) || window.__myCourses) return;
 window.__myCourses = 1;
+${r('src/early.js')}
 var MC_VERSION = '${JSON.parse(r('package.json')).version}';
 ${courses.replace('var COVERS', 'var COVERS = window.COVERS')}
 ${r('src/player.js')}
@@ -37,6 +39,17 @@ function start() {
   else mcPages();
 }
 if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
+/* END OF APP */
+`;
+fs.writeFileSync('app.js', app);
+fs.writeFileSync('tv.js', `/* Built by build.mjs: the loader the TV starts, with a built-in copy of the app. */
+(function () {
+if (!/^https?:$/.test(location.protocol) || window.__mcLoader) return; window.__mcLoader = 1;
+function bundled() {
+${app}
+}
+${r('src/loader.js').replace('__VERSION__', version)}
 })();
 `);
 const p = JSON.parse(r('package.json')); console.log('tv.js built,', p.appName, Math.round(fs.statSync('tv.js').size / 1024) + ' KB');

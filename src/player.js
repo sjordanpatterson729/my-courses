@@ -177,24 +177,55 @@ function mcPlayer(slug) {
     var addr = /^https:/.test(pickd.key) ? pickd.key : 'https://stream.mux.com/' + pickd.key + '.m3u8' + (pickd.tok ? '?token=' + pickd.tok : '');
     fetch(addr).then(function (q) { log.push('stream ' + q.status); }).catch(function () { log.push('stream blocked'); });
     own.addEventListener('error', function () { log.push('own error ' + (own.error ? own.error.code + ' ' + (own.error.message || '').slice(0, 50) : '')); });
+    own.addEventListener('error', function () { if (!own.hls) library(addr); });
     own.src = addr; d.documentElement.insertBefore(own, ui); attach(own); return true;
+  }
+  function library(addr) {
+    own.hls = 1; busy = Date.now();
+    var urls = ['https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js', 'https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js'];
+    (function load(n) {
+      if (n >= urls.length) { log.push('library blocked'); busy = 0; return; }
+      var t = d.createElement('script'); t.src = urls[n]; t.onerror = function () { load(n + 1); };
+      t.onload = function () {
+        if (!window.Hls || !Hls.isSupported()) { log.push('library unsupported'); busy = 0; return; }
+        own.removeAttribute('src'); var h = new Hls(); log.push('library');
+        h.on(Hls.Events.ERROR, function (e, x) { if (x.fatal) { log.push('library ' + x.details + ' ' + (x.response && x.response.code || '')); busy = 0; h.destroy(); } });
+        h.on(Hls.Events.MANIFEST_PARSED, function () { play(); }); h.loadSource(addr); h.attachMedia(own);
+      };
+      (d.head || d.documentElement).appendChild(t);
+    })(0);
+  }
+  var busy = 0, drm = '?';
+  try { navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{ initDataTypes: ['cenc'], videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }] }]).then(function () { drm = 'yes'; }, function () { drm = 'no'; }); } catch (e) { drm = 'none'; }
+  /* Any "unavailable" message that the site itself is showing. */
+  function said() {
+    var w = d.createTreeWalker(d.body, 4), n, o = [];
+    while ((n = w.nextNode())) if (/unavailable|can.?t be played|unable to|went wrong|not supported|try again/i.test(n.data) && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(n.parentNode.tagName)) o.push(n.data.trim().slice(0, 110));
+    return o.slice(0, 2);
   }
   function report() {
     var sp = spot(), st = streams(), inside = [], up = [];
     if (sp) { [].slice.call(sp.querySelectorAll('*'), 0, 14).forEach(function (e) { inside.push(tag(e)); }); for (var e = sp.parentElement; e && e !== d.body && up.length < 4; e = e.parentElement) up.push(tag(e)); }
     var r = sp && sp.getBoundingClientRect();
-    return basic() + '. Tried: ' + (log.join(', ') || 'nothing') + '. Spot: ' + (sp ? tag(sp) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' {' + [].map.call(sp.attributes, function (t) { return t.name.replace(/^data-/, '') + (t.name === 'class' ? '' : /^(true|false|\d{1,4}|[a-z_-]{1,14})$/.test(t.value) ? '=' + t.value : '#' + t.value.length); }).join(' ') + '} inside: ' + (inside.join(' ') || 'empty') + ' within: ' + up.join(' < ') : 'none') +
+    return basic() + '. Site says: ' + (said().join(' | ') || 'nothing') + '. Requests: ' + (MC_NET.join(', ') || 'none') + '. DRM ' + drm + ', MSE ' + (window.MediaSource ? 'yes' : 'no') + '. Tried: ' + (log.join(', ') || 'nothing') + '. Spot: ' + (sp ? tag(sp) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' {' + [].map.call(sp.attributes, function (t) { return t.name.replace(/^data-/, '') + (t.name === 'class' ? '' : /^(true|false|\d{1,4}|[a-z_-]{1,14})$/.test(t.value) ? '=' + t.value : '#' + t.value.length); }).join(' ') + '} inside: ' + (inside.join(' ') || 'empty') + ' within: ' + up.join(' < ') : 'none') +
       '. Streams: ' + (st.map(function (x) { return x.why + (x.tok || /token=/.test(x.key) ? '+key' : ''); }).slice(0, 4).join(' ') || 'none') + '. Scripts: ' + [].filter.call(d.scripts, function (x) { return x.src && /createacademy|mux|jsdelivr|unpkg/.test(x.src); }).map(function (x) { return x.src.split('/').pop().split('?')[0].slice(0, 28); }).slice(0, 10).join(' ');
   }
   function basic() {
     var vs = find(d, []), tags = {}, all = d.querySelectorAll('*');
     for (var n = 0; n < all.length; n++) if (all[n].tagName.indexOf('-') > 0) tags[all[n].tagName.toLowerCase()] = 1;
-    return 'For Claude: v' + MC_VERSION + ', videos ' + vs.length + vs.slice(0, 3).map(function (x) { return ' [ready ' + x.readyState + (x.loop ? ' loop' : '') + (x.currentSrc ? ' ' + x.currentSrc.slice(0, 32) : ' no source') + (x.error ? ' error ' + x.error.code + ' ' + (x.error.message || '').slice(0, 60) : '') + ']'; }).join('') +
+    return 'For Claude: v' + MC_VERSION + ' (' + (window.__mcLoad || 'kept') + '), videos ' + vs.length + vs.slice(0, 3).map(function (x) { return ' [ready ' + x.readyState + (x.loop ? ' loop' : '') + (x.currentSrc ? ' ' + x.currentSrc.slice(0, 32) : ' no source') + (x.error ? ' error ' + x.error.code + ' ' + (x.error.message || '').slice(0, 60) : '') + ']'; }).join('') +
       ', parts ' + (Object.keys(tags).slice(0, 8).join(' ') || 'none') + ', frames ' + ([].map.call(d.querySelectorAll('iframe'), function (f) { return (f.src.split('/')[2] || 'inline'); }).slice(0, 5).join(' ') || 'none') +
-      ', sign-in link ' + (d.querySelector('a[href*="/sign_in"]') ? 'yes' : 'no') + ', buttons ' + [].map.call(d.querySelectorAll('button,[role=button]'), function (e) { return (e.getAttribute('aria-label') || e.textContent || '-').trim().slice(0, 18); }).slice(0, 10).join(' / ') +
-      (v && v.error ? ', player error ' + (v.error.message || v.error.code) : '') + (errs.length ? ', page errors ' + errs.join(' ; ') : '');
+      ', sign-in link ' + (d.querySelector('a[href*="/sign_in"]') ? 'yes' : 'no') + ', buttons ' + [].slice.call([].map.call(d.querySelectorAll('button,[role=button]'), function (e) { return (e.getAttribute('aria-label') || e.textContent || '-').trim().slice(0, 18); }), 6, 14).join(' / ') +
+      (v && v.error && v !== own ? ', player error ' + (v.error.message || v.error.code) : '') + (errs.length ? ', page errors ' + errs.join(' ; ') : '');
+  }
+  /* While the message screen is up, look for a fix now and then and use it at once. */
+  var watching = 0;
+  function watch() {
+    if (watching || !window.__mcUpdate) return; var left = 40;
+    watching = setInterval(function () { if (left-- < 1 || (v && !choices)) { clearInterval(watching); watching = 0; return; } window.__mcUpdate().then(function (n) { if (n) location.reload(); }).catch(function () {}); }, 80000);
   }
   function stuck(line) {
+    watch();
     var out = !!d.querySelector('a[href*="/sign_in"]');
     d.documentElement.classList.remove('mcon');
     full(out ? 'Create Academy may have signed you out' : 'The video didn’t start by itself', title, [['Open the page', openPage], ['Try again', function () { location.reload(); }]].concat(out ? [['Sign in', function () { location.href = '/sign_in?return_to=' + encodeURIComponent(location.pathname); }]] : []).concat([['My courses', hub]]), line || report());
@@ -227,6 +258,7 @@ function mcPlayer(slug) {
     }
     if (choices) { if (!v.paused && v.currentTime > 0.5) { choices = null; ui.innerHTML = ''; } else return; }
     fill();
+    if (busy && Date.now() - busy < 14000 && !v.readyState) return;
     if (v.error || !v.readyState && Date.now() - waiting > 16000) {
       if (v !== own && !own && useStream()) return;
       var line = report(); if (v === own) { own.parentNode.removeChild(own); v = null; }
