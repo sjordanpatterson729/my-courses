@@ -21,7 +21,7 @@ function mcPlayer(slug) {
     '#mc .full{position:absolute;top:0;left:0;width:100%;height:100%;background:#f7f5f2;color:#23211e;padding:0 128px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}' +
     '#mc .bar{position:absolute;left:0;right:0;bottom:0;padding:120px 96px 56px;background:linear-gradient(transparent,rgba(0,0,0,.8))}' +
     '#mc .line{height:6px;background:rgba(255,255,255,.35);margin:18px 0 12px}#mc .line i{display:block;height:100%;background:#fff}' +
-    '#mc small{display:block;font-size:22px;color:#756e64;margin-top:48px;max-width:1500px;word-break:break-word}#mc .row{display:flex;justify-content:space-between}#mc b{font-weight:400;display:inline-block;border:2px solid #8d867c;border-radius:60px;padding:16px 48px;margin:36px 28px 0 0}#mc b.on{background:#23211e;color:#fff;border-color:#23211e}';
+    '#mc small{display:block;font-size:21px;line-height:1.4;color:#5b554c;margin-top:40px;max-width:1660px;word-break:break-word}#mc .row{display:flex;justify-content:space-between}#mc b{font-weight:400;display:inline-block;border:2px solid #8d867c;border-radius:60px;padding:16px 48px;margin:36px 28px 0 0}#mc b.on{background:#23211e;color:#fff;border-color:#23211e}';
   var ui = d.createElement('div'); ui.id = 'mc';
   function mount() { if (!css.parentNode) (d.head || d.documentElement).appendChild(css); if (ui.parentNode !== d.documentElement) d.documentElement.appendChild(ui); }
   function full(small, big, opts, detail) {
@@ -107,7 +107,64 @@ function mcPlayer(slug) {
     var big = [].slice.call(d.querySelectorAll('main button,main [role=button],article button,button')).filter(function (e) { return area(e) > 90000 && !/subscri|join|trial|sign|buy/i.test(e.textContent); });
     if (big[0]) big[0].click();
   }
+  /* If the site's player can't run on this TV, use the lesson stream that the page already gave this signed-in
+     viewer, and play it with the TV's own player. Stream keys are never shown, saved or sent anywhere. */
+  var extra = '', own = null, asked = {}, how = '';
+  function frames() {
+    [].forEach.call(d.querySelectorAll('turbo-frame[src]'), function (f) {
+      var u = f.getAttribute('src'); if (asked[u] || f.hasAttribute('complete') && f.children.length > 1) return;
+      var url; try { url = new URL(u, location.href); } catch (e) { return; }
+      if (url.origin !== location.origin) return; asked[u] = 'asked';
+      fetch(url.href, { credentials: 'same-origin', headers: { 'Turbo-Frame': f.id, Accept: 'text/html' } }).then(function (q) { asked[u] = q.status; return q.ok ? q.text() : ''; }).then(function (t) { extra += t; }).catch(function () { asked[u] = 'failed'; });
+    });
+  }
+  function streams() {
+    var out = [], add = function (id, tok, why) { if (!out.some(function (o) { return o.key === id; })) out.push({ key: id, tok: tok || '', why: why }); };
+    var docs = [d]; if (extra) docs.push(new DOMParser().parseFromString(extra, 'text/html'));
+    docs.forEach(function (doc) {
+      var all = doc.querySelectorAll('*');
+      for (var n = 0; n < all.length; n++) {
+        var id = '', tok = '', why = '', at = all[n].attributes;
+        if (all[n].id === 'mc') continue;
+        for (var k = 0; k < at.length; k++) {
+          var name = at[k].name, val = at[k].value;
+          if (/playback-?_?id/i.test(name) && /^[A-Za-z0-9]{16,}$/.test(val)) { id = val; why = all[n].tagName.toLowerCase() + ' ' + name; }
+          else if (/token/i.test(name) && /^eyJ/.test(val) && !/thumb|story|drm/i.test(name)) tok = val;
+          else if (/\.m3u8/.test(val) && /^https:/.test(val)) { id = val; why = all[n].tagName.toLowerCase() + ' ' + name; }
+          else if (/^\s*[\[{]/.test(val) && /playback_?id|m3u8/i.test(val)) text(val, all[n].tagName.toLowerCase() + ' ' + name);
+        }
+        if (id) add(id, tok, why);
+        if (all[n].tagName === 'SCRIPT' && !all[n].src && /playback_?id|m3u8/i.test(all[n].textContent)) text(all[n].textContent, 'script');
+      }
+    });
+    function text(t, why) {
+      t = t.replace(/\\u0026/g, '&').replace(/\\\//g, '/').replace(/\\"/g, '"');
+      var m = t.match(/https:\/\/[^\s"'<>\\]+\.m3u8[^\s"'<>\\]*/); if (m) return add(m[0], '', why);
+      m = t.match(/playback_?id["']?\s*[:=]\s*["']([A-Za-z0-9]{16,})["']/i);
+      if (m) { var k = t.match(/(?:playback_?token|"playback"|"token"|\btoken)["']?\s*[:=]\s*["'](eyJ[\w.-]+)["']/i); add(m[1], k && k[1], why); }
+    }
+    return out;
+  }
+  function useStream() {
+    var a = streams(); if (own || !a.length) return false;
+    var pickd = a.filter(function (x) { return x.tok || /token=/.test(x.key); })[0] || a[0];
+    how = pickd.why;
+    own = d.createElement('video'); own.setAttribute('playsinline', ''); own.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:#000';
+    own.src = /^https:/.test(pickd.key) ? pickd.key : 'https://stream.mux.com/' + pickd.key + '.m3u8' + (pickd.tok ? '?token=' + pickd.tok : '');
+    d.documentElement.insertBefore(own, ui); attach(own); return true;
+  }
   function report() {
+    var names = {}, ctl = {}, scr = [], syntax = 'new';
+    [].forEach.call(d.querySelectorAll('[data-controller]'), function (e) { e.getAttribute('data-controller').split(/\s+/).forEach(function (x) { ctl[x] = 1; }); });
+    [].forEach.call(d.scripts, function (e) { if (e.src) scr.push(e.src.split('/')[2].replace(/^www\./, '').slice(0, 22) + '/' + e.src.split('/').pop().split('?')[0].slice(0, 26) + (e.type === 'module' ? '*' : '')); else if (e.type === 'importmap') scr.push('importmap'); });
+    [].forEach.call(d.querySelectorAll('main *,body *'), function (e) { for (var k = 0; k < e.attributes.length; k++) { var n = e.attributes[k].name; if (/video|player|playback|mux|stream|vimeo/i.test(n + ' ' + (n === 'class' || n === 'id' ? e.attributes[k].value : ''))) names[e.tagName.toLowerCase() + '.' + (n === 'class' || n === 'id' ? e.attributes[k].value.trim().split(/\s+/).filter(function (x) { return /video|player|playback|mux|stream|vimeo/i.test(x); })[0] : n)] = 1; } });
+    try { new Function('a', 'return a?.b'); } catch (e) { syntax = e.name === 'SyntaxError' ? 'old' : 'unknown'; }
+    var st = streams();
+    return basic() + '. Engine ' + syntax + ', ' + navigator.userAgent.slice(-46) + '. Controllers: ' + Object.keys(ctl).slice(0, 14).join(' ') + '. Player marks: ' + (Object.keys(names).slice(0, 14).join(' ') || 'none') +
+      '. Turbo: ' + ([].map.call(d.querySelectorAll('turbo-frame'), function (f) { var u = f.getAttribute('src'); return f.id.slice(0, 24) + (u ? '>' + u.split('?')[0].split('/').slice(-2).join('/') + ':' + (asked[u] || 'own') : '') + '(' + f.children.length + ')'; }).slice(0, 5).join(' ') || 'none') +
+      '. Streams: ' + (st.map(function (x) { return x.why + (x.tok || /token=/.test(x.key) ? '+key' : ''); }).slice(0, 4).join(' ') || 'none') + (how ? ' used ' + how : '') + '. Scripts: ' + scr.slice(0, 12).join(' ');
+  }
+  function basic() {
     var vs = find(d, []), tags = {}, all = d.querySelectorAll('*');
     for (var n = 0; n < all.length; n++) if (all[n].tagName.indexOf('-') > 0) tags[all[n].tagName.toLowerCase()] = 1;
     var ua = navigator.userAgent.match(/Chrome\/(\d+)/);
@@ -116,10 +173,10 @@ function mcPlayer(slug) {
       ', sign-in link ' + (d.querySelector('a[href*="/sign_in"]') ? 'yes' : 'no') + ', buttons ' + [].map.call(d.querySelectorAll('button,[role=button]'), function (e) { return (e.getAttribute('aria-label') || e.textContent || '-').trim().slice(0, 18); }).slice(0, 10).join(' / ') +
       (v && v.error ? ', player error ' + (v.error.message || v.error.code) : '') + (errs.length ? ', page errors ' + errs.join(' ; ') : '');
   }
-  function stuck() {
+  function stuck(line) {
     var out = !!d.querySelector('a[href*="/sign_in"]');
     d.documentElement.classList.remove('mcon');
-    full(out ? 'Create Academy may have signed you out' : 'The video didn’t start by itself', title, [['Open the page', openPage], ['Try again', function () { location.reload(); }]].concat(out ? [['Sign in', function () { location.href = '/sign_in?return_to=' + encodeURIComponent(location.pathname); }]] : []).concat([['My courses', hub]]), report());
+    full(out ? 'Create Academy may have signed you out' : 'The video didn’t start by itself', title, [['Open the page', openPage], ['Try again', function () { location.reload(); }]].concat(out ? [['Sign in', function () { location.href = '/sign_in?return_to=' + encodeURIComponent(location.pathname); }]] : []).concat([['My courses', hub]]), line || report());
   }
   /* Shows Create Academy's own page. Once its video is playing, the app takes over again. */
   function openPage() {
@@ -141,12 +198,18 @@ function mcPlayer(slug) {
       var x = best(), s = Date.now() - t0;
       if (x) return attach(x);
       if (s > 1500 + tries * 2500 && tries < 4) { tries++; nudge(); }
+      if (s > 2500) frames();
+      if (s > 7000 && !own && useStream()) return;
       if (s > 15000 && !choices) stuck();
       return;
     }
     if (choices) { if (!v.paused && v.currentTime > 0.5) { choices = null; ui.innerHTML = ''; } else return; }
     fill();
-    if (!v.readyState && Date.now() - waiting > 16000) return stuck();
+    if (v.error || !v.readyState && Date.now() - waiting > 16000) {
+      if (v !== own && !own && useStream()) return;
+      var line = report(); if (v === own) { own.parentNode.removeChild(own); v = null; }
+      return stuck(line);
+    }
     if (v.duration && v.currentTime > v.duration - 0.4 && v.paused) return done();
     if (Date.now() > hideAt) { ui.innerHTML = ''; hideAt = Infinity; }
   }, 400);

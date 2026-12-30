@@ -22,6 +22,9 @@ fs.writeFileSync('tv.js', `/* Built by build.mjs from src/ and courses.js. */
 (function () {
 if (!/^https?:$/.test(location.protocol) || window.__myCourses) return;
 window.__myCourses = 1;
+if (/(^|\\.)createacademy\\.com$/.test(location.hostname)) { try {
+${r('src/polyfills.js')}
+} catch (e) {} }
 ${courses.replace('var COVERS', 'var COVERS = window.COVERS')}
 ${r('src/player.js')}
 function mcHome() {
