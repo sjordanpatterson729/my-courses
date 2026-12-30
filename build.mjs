@@ -14,13 +14,13 @@ for (const c of data.COURSES) {
     l[1] = t.replace(/(\p{L}) s(?= )/gu, '$1’s').replace(/ part (\d)$/i, ', part $1').replace(/,+/g, ',');
   }
 }
-const courses = ['COURSES', 'LESSONS', 'COVERS'].map(k => `var ${k} = ${JSON.stringify(data[k])};`).join('\n');
-const home = `document.documentElement.innerHTML = '<head><title>My courses</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@300;400;500&display=swap"></head><body><main id="app"><div id="cats"></div><div id="courses"></div><div id="lessons"></div></main><div id="toast" role="status"></div></body>';
+const courses = ['START', 'COURSES', 'LESSONS', 'COVERS'].map(k => `var ${k} = ${JSON.stringify(data[k])};`).join('\n');
+const home = `document.documentElement.innerHTML = '<head><title>My courses</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@300;400;500&display=swap"></head><body><main id="app"></main><div id="ask" role="dialog"><div></div></div><div id="toast"></div></body>';
 var st = document.createElement('style'); st.textContent = ${JSON.stringify(r('src/home.css'))}; document.head.appendChild(st);
 ${r('src/home.js')}`;
 fs.writeFileSync('tv.js', `/* Built by build.mjs from src/ and courses.js. */
 (function () {
-if (window.top !== window || !/^https?:$/.test(location.protocol) || window.__myCourses) return;
+if (!/^https?:$/.test(location.protocol) || window.__myCourses) return;
 window.__myCourses = 1;
 ${courses.replace('var COVERS', 'var COVERS = window.COVERS')}
 ${r('src/player.js')}
@@ -30,6 +30,7 @@ ${home}
 function start() {
   var root = document.documentElement; if (root.getAttribute('data-mycourses')) return; root.setAttribute('data-mycourses', '1');
   var site = /(^|\\.)createacademy\\.com$/.test(location.hostname), m = location.pathname.match(/\\/lessons\\/([^\\/]+)/);
+  if (window.top !== window) return mcFrame();
   if (site && location.pathname === '/robots.txt') mcHome();
   else if (site && m) mcPlayer(m[1]);
   else mcPages();

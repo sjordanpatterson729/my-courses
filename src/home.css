@@ -1,51 +1,64 @@
-/* 1rem = 16px on a 1920-wide screen. Avoids newer CSS so older TVs can draw it. */
+/* Avoids newer CSS (gap, inset, clamp) so older Samsung TVs can draw it. 1rem = 16px on a 1920 screen. */
 html{font-size:.8333vw;height:100%}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;height:100%;background:#f7f5f2;color:#23211e;color-scheme:light;font:400 2.1rem/1.35 Jost,SamsungOne,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
-#app{height:100%;display:flex}
-#app>div{height:100%;overflow-y:auto;scrollbar-width:none;padding:5rem 2.4rem 6rem}
-#app>div::-webkit-scrollbar{display:none}
-#cats{width:34rem;flex:none;padding-left:4rem!important;background:#ece7df}
-#courses{width:44rem;flex:none}
-#lessons{flex:1;border-left:1px solid #ddd6cc;padding-right:5rem!important}
+body{margin:0;height:100%;background:#f7f5f2;color:#23211e;color-scheme:light;font:400 2.1rem/1.4 Jost,SamsungOne,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+#app{height:100%;overflow-y:auto;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none;text-align:left;cursor:pointer;padding:0;margin:0}
+button:hover{outline:.2rem solid #8d867c;outline-offset:.6rem}
+button:focus{outline:.3rem solid #23211e;outline-offset:.6rem}
 h1,h2,p{margin:0}
-h1,h2{font-family:Italiana,Didot,"Bodoni MT",Georgia,serif;font-weight:400;line-height:1.1}
-h1{font-size:4rem;padding:0 1.6rem 3rem}
-h2{font-size:3.4rem;padding:.4rem 1.6rem 1.8rem}
-#lessons h2{font-size:4.2rem;padding-bottom:.6rem}
-#lessons p{color:#645e55;padding:0 1.6rem 2.2rem}
-button{font:inherit;color:inherit;border:0;background:none;text-align:left;cursor:pointer;margin:0;width:100%;display:flex;align-items:center;padding:1.2rem 1.6rem;min-height:44px;border-radius:.8rem}
-button span{flex:1}
-button i,button em{font-style:normal;color:#756e64;font-size:1.9rem}
-button i{margin-left:1.6rem;white-space:nowrap}
-button em{width:4.6rem;flex:none}
-button:hover{background:#e4ddd2}
-button.sel{background:#ddd5c9}
-button:focus{background:#23211e;color:#fff;outline:0}
-button:focus i,button:focus em,button:focus span{color:#fff}
-#cats button{font-size:2.4rem;margin-bottom:.4rem}
-.low{margin-top:2.4rem!important;color:#645e55}
-#courses button{align-items:flex-start;padding:1.2rem;margin-bottom:.4rem}
-#courses span{font-size:1.8rem;color:#5b554c;line-height:1.3}
-#courses b{display:block;font-weight:500;font-size:2.1rem;line-height:1.2;color:#23211e;margin-bottom:.3rem}
-#courses button:focus b,#courses button:focus span{color:#fff}
-#courses u{width:14rem;height:9rem;flex:none;margin-right:1.6rem;position:relative;overflow:hidden;border-radius:.4rem;text-decoration:none}
-#courses u svg{position:absolute;top:0;left:2.5rem;width:9rem;height:9rem}
-#courses u img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
-.interiors{background:#ddd4c7}.garden{background:#d3d8c8}.food{background:#e6d3c2}.craft{background:#d4d2cf}
-#lessons button{font-size:2.3rem;border-bottom:1px solid #e6e0d7;border-radius:0}
-#lessons .up{background:#ece7df}
-#lessons .up:focus{background:#23211e}
+h1,h2,.tile b{font-family:Italiana,Didot,"Bodoni MT",Georgia,serif;font-weight:400}
+.btn{border:1px solid #8d867c;border-radius:4rem;padding:1.2rem 3.2rem;min-height:44px;margin:0 2.2rem 1.2rem 0}
+.btn.main{background:#23211e;border-color:#23211e;color:#fff}
+@media (max-width:900px){html{font-size:8px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+
+.hero{display:flex;min-height:30rem}
+.hero .txt{flex:1;padding:3rem 5rem 2.4rem 8rem;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.hero h1{font-size:5.6rem;line-height:1.04;margin:.6rem 0 .8rem;text-transform:uppercase}
+.hero p{color:#645e55}
+.hero .sub{font-size:2.3rem;margin-bottom:1.6rem}
+.hero .art{width:44%;flex:none;align-self:stretch;overflow:hidden;position:relative}
+.hero .art svg{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+.bar{width:40rem;max-width:100%;height:2px;background:#d3ccc2;margin:0 0 2rem}
+.bar i{display:block;height:100%;background:#23211e}
+.row{padding:2.6rem 0 0}
+.row h2{font-size:3.6rem;line-height:1.1;padding:0 8rem .8rem}
+.strip{display:flex;overflow-x:auto;padding:1.2rem 8rem 2rem;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.tile{flex:none;width:40rem;height:29rem;margin-right:2.8rem;padding:2.4rem 2.6rem;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
+.tile b{font-size:3.1rem;line-height:1.12;display:block;position:relative;max-width:32rem}
+.tile span{font-size:1.9rem;position:relative;color:#4d483f}
+.tile svg{position:absolute;right:-1.4rem;bottom:-1.4rem;width:17rem;height:17rem}
+.tile u{display:none}
+.tile.pic{background:none!important;padding:0}
+.tile.pic svg,.art.pic svg{display:none}
+.tile.pic u{display:block;width:100%;height:18.4rem;flex:none;background:#e9e3da center/cover no-repeat}
+.tile.pic b{font-size:2.5rem;max-width:none;width:100%;padding:1rem .4rem 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.pic span{padding:0 .4rem .6rem}
+.art.pic{background:50% 20%/cover no-repeat}
+.top{padding:7rem 8rem 3.4rem}
+.top h1{font-size:6.6rem;line-height:1.05;margin-bottom:1rem}
+.top .acts{display:flex;flex-wrap:wrap;margin-top:3.2rem}
+.list{padding:3rem 8rem 7rem}
+.les{display:flex;align-items:center;width:100%;min-height:7rem;padding:1.1rem 2.4rem;border-bottom:1px solid #ddd6cc;font-size:2.4rem}
+.les em{font-style:normal;width:6rem;flex:none;color:#756e64}
+.les span{flex:1}
+.les i{font-style:normal;color:#756e64;font-size:2rem;margin-left:2rem}
+.les.next{background:#ece7df}
+.les:focus{background:#23211e;color:#fff;outline:0}
+.les:focus em,.les:focus i{color:#cfc7bb}
+.msg{padding:3rem 8rem;max-width:90rem}
+#ask{position:fixed;top:0;right:0;bottom:0;left:0;background:#f7f5f2;display:none;align-items:center;justify-content:center;padding:3rem}
+#ask.on{display:flex}
+#ask div{max-width:110rem}
+#ask h1{font-size:7.4rem;line-height:1.06;margin:0 0 4rem;text-transform:uppercase}
+#ask p{color:#645e55;margin-bottom:1.2rem}
+.foot{padding:5rem 8rem 7rem;color:#645e55;font-size:1.9rem}
 #toast{position:fixed;left:8rem;right:8rem;bottom:4rem;background:#23211e;color:#fff;padding:2rem 3rem;display:none}
 @media (max-width:900px){
-html{font-size:8px}
-#app{flex-wrap:wrap}
-#app>div{padding:1.6rem 1rem 4rem!important}
-#cats{width:100%;height:auto!important;display:flex;flex-wrap:wrap}
-#cats h1{width:100%;padding:0 1rem 1rem}
-#cats button{width:auto;margin:0 .4rem .4rem 0!important;font-size:2rem}
-#courses{width:44%;height:76%!important}#lessons{height:76%!important}
-#courses u{display:none}
-#lessons h2{font-size:3rem}
+.hero{min-height:0}.hero .art{width:15rem}.hero .txt{padding:5rem 2rem 4rem}.hero h1{font-size:4.8rem}
+.top h1,#ask h1{font-size:4.8rem}
+.row h2,.strip,.list,.top,.foot,.msg{padding-left:2rem;padding-right:2rem}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
