@@ -1,4 +1,4 @@
-name: Update and publish
+name: Refresh courses
 on:
   push:
     branches: [main]
@@ -7,29 +7,27 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
+  group: refresh
 jobs:
-  site:
+  refresh:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: node update.mjs
+      - run: node build.mjs && node --check tv.js
       - name: Save the refreshed list
         run: |
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add courses.js
+          git add courses.js tv.js
           git diff --cached --quiet || (git commit -m "Refresh course list" && git push)
-      - run: mkdir _site && cp index.html app.js courses.js icon.png _site/
-      - uses: actions/upload-pages-artifact@v3
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - name: Tell the TV's download service there is a new version
+        run: |
+          for f in package.json tv.js; do
+            curl -s "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}/$f" -o /dev/null || true
+            curl -s "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/$f" -o /dev/null || true
+          done

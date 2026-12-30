@@ -1,0 +1,10 @@
+{
+  "name": "my-courses",
+  "version": "1.0.0",
+  "description": "Create Academy lessons, queued for the TV remote",
+  "packageType": "mods",
+  "appName": "My courses",
+  "websiteURL": "https://www.createacademy.com/robots.txt",
+  "main": "tv.js",
+  "keys": ["MediaPlay", "MediaPause", "MediaPlayPause", "MediaStop", "MediaRewind", "MediaFastForward"]
+}

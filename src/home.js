@@ -2,7 +2,7 @@
 (function () {
   var SITE = 'https://www.createacademy.com', KEY = 'mycourses1';
   var app = document.getElementById('app'), ask = document.getElementById('ask'), toastEl = document.getElementById('toast');
-  var tv = typeof window.tizen !== 'undefined';
+  var tv = false;
   var COLORS = { interiors: '#e9e3da', garden: '#dfe1d8', food: '#ecdfd3', craft: '#e0dfde' };
   var NAMES = { interiors: 'Interiors', garden: 'Garden and flowers', food: 'Food and drink', craft: 'Arts and craft' };
   var ART = {
@@ -12,7 +12,7 @@
     food: '<path d="M106 84q-26-2-24-30 2-14 14-18 4-16 14-14t10 18q14 8 12 24-2 20-26 20z" fill="#a99a72"/><path d="M110 22q-2-10 6-16" stroke="#4d483f" stroke-width="3" fill="none"/><path d="M26 84h148q-4 78-74 78T26 84z" fill="#fbf7f1"/><path d="M126 84h48q-4 78-74 78 36-20 26-78z" fill="#d3c2b0"/><path d="M76 162h48v8H76z" fill="#bba893"/>',
     craft: '<path d="M132 38C84 14 34 50 34 102s46 80 88 66 56-66 28-104" stroke="#2b2926" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M137 48C94 26 48 56 45 102" stroke="#e0dfde" stroke-width="2" fill="none"/><path d="M146 58q26 34 6 78" stroke="#2b2926" stroke-width="5" fill="none"/>'
   };
-  var S = { watched: {}, mine: [], last: '', pending: null, lessons: {}, signed: false, pics: {} };
+  var S = { watched: {}, mine: [], last: '', pending: null, lessons: {}, signed: false, pics: {}, pos: {} };
   var view = { name: 'home', id: '' }, homeFocus = '';
 
   try { var saved = JSON.parse(localStorage.getItem(KEY)); if (saved) for (var k in S) if (saved[k]) S[k] = saved[k]; } catch (e) {}
@@ -58,7 +58,7 @@
     h += '</div><div class="art" data-pic="' + c.id + '">' + scene(c) + '</div></section>';
     h += row('My courses', S.mine.map(course).filter(ready));
     ['interiors', 'garden', 'food', 'craft'].forEach(function (cat) { h += row(NAMES[cat], COURSES.filter(function (x) { return x.cat === cat && ready(x); })); });
-    h += '<div class="foot">' + btn('signin', 'Sign in to Create Academy again') + '<p>Lessons play on the Create Academy site with your own account. Your password is typed there and never seen or stored by this app. This is a personal launcher, not made by Create Academy.</p></div>';
+    h += '<div class="foot">' + btn('signin', 'Sign in to Create Academy again') + '<p>Lessons play on the Create Academy site with your own account. Your password is typed there and never seen or stored by this app. This is a personal app, not made by Create Academy.</p></div>';
     app.innerHTML = h; app.scrollTop = 0;
     dress();
     focus(homeFocus && app.querySelector('[data-act="' + homeFocus + '"]') || app.querySelector('button'));
@@ -160,7 +160,7 @@
   function play(id, i) {
     var c = course(id), l = lessons(c)[i]; if (!l) return;
     S.last = id; if (S.mine.indexOf(id) < 0) S.mine.unshift(id);
-    S.pending = { c: id, i: i, t: Date.now() }; save(); stop();
+    S.pending = null; save(); stop();
     go(courseUrl(c) + '/lessons/' + l[0]);
     if (tv || window.top !== window) setTimeout(function () { if (!document.hidden) back(); }, 1500);
   }
@@ -191,7 +191,7 @@
     else if (a[0] === 'home') home();
     else if (a[0] === 'play') play(id, +a[2]);
     else if (a[0] === 'page') { S.last = id; if (S.mine.indexOf(id) < 0) S.mine.unshift(id); save(); go(courseUrl(course(id))); }
-    else if (a[0] === 'signin') { S.signed = true; save(); go(SITE + '/sign_in'); home(); }
+    else if (a[0] === 'signin') { S.signed = true; save(); go(SITE + '/sign_in?return_to=%2Frobots.txt'); }
     else if (a[0] === 'keep') { var n = S.mine.indexOf(id); if (n > -1) S.mine.splice(n, 1); else S.mine.unshift(id); save(); open(id); focus(app.querySelector('[data-act="' + s + '"]')); }
     else if (a[0] === 'reset') { S.watched[id] = []; save(); open(id); }
     else if (a[0] === 'later') { closeAsk(); homeFocus = ''; home(); }
@@ -237,7 +237,7 @@
     else if (k === 415 || k === 10252) { var m = (on ? ask : app).querySelector('.main'); if (m) act(m.getAttribute('data-act')); }
     else if (k === 10009 || k === 27) {
       if (on) act('later'); else if (view.name !== 'home') home();
-      else if (tv) { try { tizen.application.getCurrentApplication().exit(); } catch (x) {} }
+      else { try { tizen.application.getCurrentApplication().exit(); } catch (x) { toast('Press Home or Exit on the remote to leave.'); } }
     } else return;
     e.preventDefault();
   });

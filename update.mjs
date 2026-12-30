@@ -9,7 +9,7 @@ const CATS = { 'interior-design': 'interiors', gardening: 'garden', 'food-and-nu
 const NUM = { one: 1, two: 2, three: 3, four: 4 };
 const clean = t => t.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&#0?39;|&#x27;|&rsquo;/g, '’').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
-const nice = s => cap(s.replace(/-part-(one|two|three|four)$/, (_, n) => `, part ${NUM[n]}`).replace(/-/g, ' '));
+const nice = s => cap(s.replace(/^-+|-+$/g, '').replace(/-part-(one|two|three|four)$/, (_, n) => `, part ${NUM[n]}`).replace(/-/g, ' '));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function get(path) {
   await sleep(WAIT);
@@ -18,7 +18,7 @@ async function get(path) {
 const meta = (h, n) => { const t = h.match(new RegExp(`<meta[^>]*(?:property|name)=["']${n}["'][^>]*>`, 'i')); const c = t && t[0].match(/content=["']([^"']+)["']/i); return c ? clean(c[1]) : ''; };
 // The page can link to one lesson several times, so keep both readings and use whichever matches the lists we know are right.
 function slugs(h, id) {
-  const all = [...h.matchAll(new RegExp(`/${id}/lessons/([a-z0-9-]+)`, 'g'))].map(m => m[1]);
+  const all = [...h.matchAll(new RegExp(`/${id}/lessons/([A-Za-z0-9%_.-]+)`, 'g'))].map(m => m[1]);
   return { first: all.filter((s, i) => all.indexOf(s) === i), last: all.filter((s, i) => all.lastIndexOf(s) === i) };
 }
 for (const cat of Object.keys(CATS)) {
