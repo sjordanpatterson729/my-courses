@@ -62,3 +62,4 @@ h1,h2,.tile b{font-family:Italiana,Didot,"Bodoni MT",Georgia,serif;font-weight:4
 .top h1,#ask h1{font-size:4.8rem}
 .row h2,.strip,.list,.top,.foot,.msg{padding-left:2rem;padding-right:2rem}
 }
+.hero{position:relative}.ver{position:absolute;top:1.6rem;left:8rem;font-size:1.7rem;color:#756e64}

@@ -47,7 +47,7 @@
   }
   function home() {
     view = { name: 'home', id: '' };
-    var c = ready(course(S.last)) ? course(S.last) : course(START), L = lessons(c), i = next(c), h = '<section class="hero"><div class="txt"><p>';
+    var c = ready(course(S.last)) ? course(S.last) : course(START), L = lessons(c), i = next(c), h = '<section class="hero"><div class="ver">' + (typeof MC_VERSION === 'string' ? MC_VERSION : '') + '</div><div class="txt"><p>';
     if (i > -1) {
       h += (S.last ? 'Up next' : 'A place to start') + '</p><h1>' + esc(L[i][1]) + '</h1><p class="sub">' + esc(c.title) + ', lesson ' + (i + 1) + ' of ' + L.length + '</p>' +
         '<div class="bar"><i style="width:' + Math.round(100 * (S.watched[c.id] || []).length / L.length) + '%"></i></div><div>' +
@@ -58,7 +58,7 @@
     h += '</div><div class="art" data-pic="' + c.id + '">' + scene(c) + '</div></section>';
     h += row('My courses', S.mine.map(course).filter(ready));
     ['interiors', 'garden', 'food', 'craft'].forEach(function (cat) { h += row(NAMES[cat], COURSES.filter(function (x) { return x.cat === cat && ready(x); })); });
-    h += '<div class="foot">' + btn('signin', 'Sign in to Create Academy again') + '<p>Lessons play on the Create Academy site with your own account. Your password is typed there and never seen or stored by this app. This is a personal app, not made by Create Academy.</p></div>';
+    h += '<div class="foot">' + btn('signin', 'Sign in to Create Academy again') + '<p>Lessons play on the Create Academy site with your own account. Your password is typed there and never seen or stored by this app. This is a personal app, not made by Create Academy. Version ' + (typeof MC_VERSION === 'string' ? MC_VERSION : 'preview') + '.</p></div>';
     app.innerHTML = h; app.scrollTop = 0;
     dress();
     focus(homeFocus && app.querySelector('[data-act="' + homeFocus + '"]') || app.querySelector('button'));

@@ -189,7 +189,7 @@ function mcPlayer(slug) {
   function basic() {
     var vs = find(d, []), tags = {}, all = d.querySelectorAll('*');
     for (var n = 0; n < all.length; n++) if (all[n].tagName.indexOf('-') > 0) tags[all[n].tagName.toLowerCase()] = 1;
-    return 'For Claude: videos ' + vs.length + vs.slice(0, 3).map(function (x) { return ' [ready ' + x.readyState + (x.loop ? ' loop' : '') + (x.currentSrc ? ' ' + x.currentSrc.slice(0, 32) : ' no source') + (x.error ? ' error ' + x.error.code + ' ' + (x.error.message || '').slice(0, 60) : '') + ']'; }).join('') +
+    return 'For Claude: v' + MC_VERSION + ', videos ' + vs.length + vs.slice(0, 3).map(function (x) { return ' [ready ' + x.readyState + (x.loop ? ' loop' : '') + (x.currentSrc ? ' ' + x.currentSrc.slice(0, 32) : ' no source') + (x.error ? ' error ' + x.error.code + ' ' + (x.error.message || '').slice(0, 60) : '') + ']'; }).join('') +
       ', parts ' + (Object.keys(tags).slice(0, 8).join(' ') || 'none') + ', frames ' + ([].map.call(d.querySelectorAll('iframe'), function (f) { return (f.src.split('/')[2] || 'inline'); }).slice(0, 5).join(' ') || 'none') +
       ', sign-in link ' + (d.querySelector('a[href*="/sign_in"]') ? 'yes' : 'no') + ', buttons ' + [].map.call(d.querySelectorAll('button,[role=button]'), function (e) { return (e.getAttribute('aria-label') || e.textContent || '-').trim().slice(0, 18); }).slice(0, 10).join(' / ') +
       (v && v.error ? ', player error ' + (v.error.message || v.error.code) : '') + (errs.length ? ', page errors ' + errs.join(' ; ') : '');

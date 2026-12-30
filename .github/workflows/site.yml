@@ -27,7 +27,14 @@ jobs:
           git diff --cached --quiet || (git commit -m "Refresh course list" && git push)
       - name: Tell the TV's download service there is a new version
         run: |
-          for f in package.json tv.js; do
-            curl -s "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}/$f" -o /dev/null || true
-            curl -s "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/$f" -o /dev/null || true
+          want=$(node -p "require('./package.json').version")
+          base="gh/${GITHUB_REPOSITORY}"
+          for try in 1 2 3 4 5 6; do
+            for f in package.json tv.js; do for v in "" "@main" "@latest"; do curl -s "https://purge.jsdelivr.net/$base$v/$f" -o /tmp/p.json || true; done; done
+            sleep 15
+            label=$(curl -s "https://cdn.jsdelivr.net/$base/package.json" | node -p "JSON.parse(require('fs').readFileSync(0)).version" || echo none)
+            code=$(curl -s "https://cdn.jsdelivr.net/$base/tv.js" | grep -o "MC_VERSION = '[^']*'" | head -1 || echo none)
+            echo "try $try: want $want, label file $label, app file $code"
+            if [ "$label" = "$want" ] && [ "$code" = "MC_VERSION = '$want'" ]; then exit 0; fi
           done
+          head -c 600 /tmp/p.json
