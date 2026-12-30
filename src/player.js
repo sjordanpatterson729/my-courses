@@ -15,7 +15,7 @@ function mcPlayer(slug) {
   function clock(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
 
   var css = d.createElement('style');
-  css.textContent = 'html.mcon,html.mcon body{background:#000!important;overflow:hidden!important}html.mcon body *{visibility:hidden!important}' +
+  css.textContent = 'html.mcon,html.mcon body{background:#000!important;overflow:hidden!important}html.mcon body *{visibility:hidden!important;animation:none!important;transition:none!important}' +
     '#mc{position:fixed;top:0;left:0;width:100%;height:100%;z-index:2147483647;pointer-events:none;color:#fff;font:400 32px/1.35 SamsungOne,Arial,sans-serif;text-align:left}' +
     '#mc h1{font:400 76px/1.1 Italiana,Didot,Georgia,serif;margin:12px 0 28px;color:inherit}#mc p{margin:0;color:inherit}' +
     '#mc .full{position:absolute;top:0;left:0;width:100%;height:100%;background:#f7f5f2;color:#23211e;padding:0 128px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}' +
@@ -66,6 +66,12 @@ function mcPlayer(slug) {
     if (m.ended && !was.ended && frame.on.ended) frame.on.ended();
   });
   function force(e, o) { for (var k in o) e.style.setProperty(k, o[k], 'important'); }
+  /* Still covering the screen? Rewriting styles while playing costs an older TV smooth playback. */
+  var ticks = 0;
+  function filled() {
+    var e = v.isFrame ? v.el : v, b = e.getBoundingClientRect();
+    return Math.abs(b.left) < 3 && Math.abs(b.top) < 3 && Math.abs(b.width - window.innerWidth) < 8 && Math.abs(b.height - window.innerHeight) < 8 && getComputedStyle(e).visibility === 'visible' && d.documentElement.classList.contains('mcon');
+  }
   function fill() {
     d.documentElement.classList.add('mcon');
     force(v.isFrame ? v.el : v, { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', 'max-width': 'none', 'max-height': 'none', margin: 0, 'object-fit': 'contain', background: '#000', visibility: 'visible', opacity: 1, transform: 'none', 'border-radius': 0, display: 'block', 'z-index': 2147483000 });
@@ -257,7 +263,7 @@ function mcPlayer(slug) {
       return;
     }
     if (choices) { if (!v.paused && v.currentTime > 0.5) { choices = null; ui.innerHTML = ''; } else return; }
-    fill();
+    if (ticks++ % 5 === 0 && !filled()) fill();
     if (busy && Date.now() - busy < 14000 && !v.readyState) return;
     if (v.error || !v.readyState && Date.now() - waiting > 16000) {
       if (v !== own && !own && useStream()) return;
