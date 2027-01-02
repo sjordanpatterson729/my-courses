@@ -28,10 +28,43 @@ function mcPlayer(slug) {
     choices = opts || null; pick = 0;
     ui.innerHTML = '<div class="full"><p id="mcs">' + esc(small) + '</p><h1>' + esc(big) + '</h1><div>' + (opts || []).map(function (o, n) { return '<b class="' + (n ? '' : 'on') + '">' + esc(o[0]) + '</b>'; }).join('') + '</div>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</div>';
   }
-  function bar(note) {
+  /* Watches how smoothly the lesson plays. If the TV drops pictures or runs out of video, it steps the quality down. */
+  if (S.cap && Date.now() - (S.capAt || 0) > 864e5) S.cap = 0;
+  var hls = null, stalls = [], drops = [], lastQ = null, stepped = 0, stallCount = 0, slowest = 0;
+  function engine() {
+    if (hls && hls.levels) return hls; hls = null;
+    (function look(root) { var a = root.querySelectorAll('*'); for (var n = 0; n < a.length && !hls; n++) { var e = a[n], h = null; try { h = e._hls || e.hlsLib; } catch (x) {} if (h && h.levels) hls = h; else if (e.shadowRoot) look(e.shadowRoot); } })(d);
+    return hls;
+  }
+  function ahead() { try { for (var n = 0; n < v.buffered.length; n++) if (v.buffered.start(n) <= v.currentTime + 0.3 && v.buffered.end(n) >= v.currentTime) return v.buffered.end(n) - v.currentTime; } catch (e) {} return 0; }
+  function stepDown(why) {
+    var h = engine(); if (!h || !h.levels.length || Date.now() - stepped < 20000) return;
+    var now = h.levels[h.currentLevel] && h.levels[h.currentLevel].height || v.videoHeight, best = -1;
+    h.levels.forEach(function (l, n) { if (l.height < now && l.height >= 480 && (best < 0 || l.height > h.levels[best].height)) best = n; });
+    if (best < 0) return;
+    h.autoLevelCapping = best; stepped = Date.now(); drops = []; stalls = []; S.cap = h.levels[best].height; S.capAt = Date.now(); save(); log.push(why + ' -> ' + S.cap + 'p');
+  }
+  function measure() {
+    if (!v || v.isFrame || over || off || v.paused || !v.getVideoPlaybackQuality) { lastQ = null; return; }
+    var q = v.getVideoPlaybackQuality(), h = engine();
+    if (h && !h.mcSet) { h.mcSet = 1; try { h.config.maxBufferLength = Math.max(h.config.maxBufferLength, 45); } catch (e) {}
+      if (S.cap) { var n = -1; h.levels.forEach(function (l, k) { if (l.height <= S.cap && (n < 0 || l.height > h.levels[n].height)) n = k; }); if (n > -1) h.autoLevelCapping = n; } }
+    if (lastQ && q.totalVideoFrames > lastQ.t) { drops.push((q.droppedVideoFrames - lastQ.d) / (q.totalVideoFrames - lastQ.t)); if (drops.length > 6) drops.shift(); }
+    lastQ = { t: q.totalVideoFrames, d: q.droppedVideoFrames };
+    var bad = drops.filter(function (x) { return x > 0.08; }).length; slowest = Math.max(slowest, bad);
+    if (bad >= 3) stepDown('jerky');
+    stalls = stalls.filter(function (t) { return Date.now() - t < 90000; }); if (stalls.length >= 2) stepDown('waiting');
+  }
+  setInterval(measure, 2000);
+  function stats() {
+    if (!v || v.isFrame || !v.getVideoPlaybackQuality) return '';
+    var q = v.getVideoPlaybackQuality();
+    return 'Check: ' + v.videoHeight + 'p' + (S.cap ? ' (limit ' + S.cap + ')' : '') + ', lost ' + (q.totalVideoFrames ? (100 * q.droppedVideoFrames / q.totalVideoFrames).toFixed(1) : 0) + '%, paused to load ' + stallCount + ', ready ' + Math.round(ahead()) + 's, ' + (v === own ? 'B' : engine() ? 'A' : 'C');
+  }
+  function bar(note, more) {
     if (over || !v || choices) return;
-    ui.innerHTML = '<div class="bar"><p>' + esc(note || title) + '</p><div class="line"><i style="width:' + (100 * v.currentTime / (v.duration || 1)) + '%"></i></div><div class="row"><span>' + clock(v.currentTime) + '</span><span>' + clock(v.duration) + '</span></div></div>';
-    hideAt = v.paused ? Infinity : Date.now() + 3500;
+    ui.innerHTML = '<div class="bar"><p>' + esc(note || title) + '</p><div class="line"><i style="width:' + (100 * v.currentTime / (v.duration || 1)) + '%"></i></div><div class="row"><span>' + clock(v.currentTime) + '</span><span>' + clock(v.duration) + '</span></div>' + (more ? '<p style="font-size:26px;margin-top:14px;opacity:.85">' + esc(stats()) + '</p>' : '') + '</div>';
+    hideAt = v.paused ? Infinity : Date.now() + (more ? 12000 : 3500);
   }
   function hub() { keep(); location.href = HUB; }
   function lesson(l) { location.href = location.pathname.replace(/[^\/]+\/?$/, l[0]); }
@@ -91,6 +124,8 @@ function mcPlayer(slug) {
     var resumed = false, start = function () { if (!resumed && v.duration) { resumed = true; var p = S.pos[pk]; if (p > 15 && p < v.duration - 20) v.currentTime = p; } };
     if (v.readyState > 0) start(); v.addEventListener('loadedmetadata', start);
     v.addEventListener('ended', done);
+    var seekAt = 0; v.addEventListener('seeking', function () { seekAt = Date.now(); });
+    v.addEventListener('waiting', function () { if (!v || v.currentTime < 2 || v.seeking || Date.now() - seekAt < 6000) return; stallCount++; stalls.push(Date.now()); });
     v.addEventListener('playing', function () { if (!over) bar(); });
     fill(); play(); bar();
   }
@@ -194,7 +229,7 @@ function mcPlayer(slug) {
       var t = d.createElement('script'); t.src = urls[n]; t.onerror = function () { load(n + 1); };
       t.onload = function () {
         if (!window.Hls || !Hls.isSupported()) { log.push('library unsupported'); busy = 0; return; }
-        own.removeAttribute('src'); var h = new Hls(); log.push('library');
+        own.removeAttribute('src'); var h = new Hls(); own.hlsLib = h; log.push('library');
         h.on(Hls.Events.ERROR, function (e, x) { if (x.fatal) { log.push('library ' + x.details + ' ' + (x.response && x.response.code || '')); busy = 0; h.destroy(); } });
         h.on(Hls.Events.MANIFEST_PARSED, function () { play(); }); h.loadSource(addr); h.attachMedia(own);
       };
@@ -287,7 +322,7 @@ function mcPlayer(slug) {
     else if (!v && (k === 13 || k === 10252 || k === 415)) { log.push('ok'); press(named(d) || spot(), 'user'); }
     else if (v && (k === 13 || k === 10252 || k === 415 || k === 19)) { if (k !== 19 && v.paused) play(); else v.pause(); bar(); }
     else if (v && (k === 37 || k === 39 || k === 412 || k === 417)) { v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - 1, v.currentTime + (k === 37 ? -10 : k === 39 ? 10 : k === 412 ? -30 : 30))); bar(); }
-    else if (k === 38 || k === 40) bar();
+    else if (k === 38 || k === 40) bar('', true);
     else used = false;
     if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);

@@ -12,7 +12,7 @@
     food: '<path d="M106 84q-26-2-24-30 2-14 14-18 4-16 14-14t10 18q14 8 12 24-2 20-26 20z" fill="#a99a72"/><path d="M110 22q-2-10 6-16" stroke="#4d483f" stroke-width="3" fill="none"/><path d="M26 84h148q-4 78-74 78T26 84z" fill="#fbf7f1"/><path d="M126 84h48q-4 78-74 78 36-20 26-78z" fill="#d3c2b0"/><path d="M76 162h48v8H76z" fill="#bba893"/>',
     craft: '<path d="M132 38C84 14 34 50 34 102s46 80 88 66 56-66 28-104" stroke="#2b2926" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M137 48C94 26 48 56 45 102" stroke="#e0dfde" stroke-width="2" fill="none"/><path d="M146 58q26 34 6 78" stroke="#2b2926" stroke-width="5" fill="none"/>'
   };
-  var S = { watched: {}, mine: [], last: '', pending: null, lessons: {}, signed: false, pics: {}, pos: {} };
+  var S = { watched: {}, mine: [], last: '', pending: null, lessons: {}, signed: false, pics: {}, pos: {}, cap: 0, capAt: 0 };
   var view = { name: 'home', id: '' }, homeFocus = '';
 
   try { var saved = JSON.parse(localStorage.getItem(KEY)); if (saved) for (var k in S) if (saved[k]) S[k] = saved[k]; } catch (e) {}
